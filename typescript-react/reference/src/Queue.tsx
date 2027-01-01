@@ -11,10 +11,13 @@ import { Link } from "react-router"
 import type { Change, Video } from "./api"
 import { useSaveVideo, useVideos } from "./useVideos"
 
-// The two filters reset together. The reducer is pure and leaves the old object intact.
+// Keep search and draftsOnly together so one reset action can clear both.
+// Action lists the allowed events. Only a search needs extra text.
 const initial = { search: "", draftsOnly: false }
 type Action = { type: "search"; text: string } | { type: "toggle" } | { type: "reset" }
 
+// A reducer takes the current state and an action and returns the next state.
+// typeof initial reuses the object's type. The spread keeps the other filter intact.
 function filters(state: typeof initial, action: Action) {
   if (action.type === "reset") return initial
   if (action.type === "search") return { ...state, search: action.text }
@@ -22,18 +25,25 @@ function filters(state: typeof initial, action: Action) {
 }
 
 export default function Queue() {
+  // useState remembers the typed title between renders. setTitle updates it.
   const [title, setTitle] = useState("")
+  // dispatch sends an action to the filters reducer. React renders the result.
   const [filter, dispatch] = useReducer(filters, initial)
+  // A ref gives us the actual input element so we can focus it after saving.
   const input = useRef<HTMLInputElement>(null)
+  // The hooks in useVideos.ts handle server data. The title and filters above
+  // belong to this screen and stay local.
   const query = useVideos()
   const save = useSaveVideo()
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
+    // Keep the browser from reloading the page on form submission.
     event.preventDefault()
     const text = title.trim()
     if (!text || save.isPending) return
 
-    // Only a successful add clears the title. A failed request leaves it ready to retry.
+    // mutate starts the write. This onSuccess callback runs only for this add,
+    // so a failed request leaves the title ready to retry.
     save.mutate({ type: "add", title: text }, {
       onSuccess: () => {
         setTitle("")
@@ -42,6 +52,7 @@ export default function Queue() {
     })
   }
 
+  // Handle loading and failure first so the code below can use the video list.
   if (query.isPending) return <p>Loading…</p>
   if (query.isError) {
     return (
@@ -51,7 +62,8 @@ export default function Queue() {
     )
   }
 
-  // Always count the full list. Filtering changes the view without changing the cache.
+  // Derive counts from the full list so a search only changes the visible rows.
+  // Lowercase both sides so "React" also matches "react".
   const drafts = query.data.filter(v => !v.published)
   const term = filter.search.trim().toLowerCase()
   const visible = (filter.draftsOnly ? drafts : query.data).filter(v =>
@@ -61,7 +73,8 @@ export default function Queue() {
   return (
     <>
       <form onSubmit={submit}>
-        {/* readOnly prevents edits while saving and still allows focus after success. */}
+        {/* React controls the input. value shows the saved state and onChange
+            updates it as you type. readOnly prevents edits during a save. */}
         <label>
           Title <input ref={input} value={title} readOnly={save.isPending}
             onChange={e => setTitle(e.target.value)} />
@@ -81,6 +94,8 @@ export default function Queue() {
         <button onClick={() => dispatch({ type: "reset" })}>Reset filters</button>
         {visible.length === 0 && <p>No videos to show.</p>}
         <ul>
+          {/* map renders one row per video. A stable key lets React track each
+              row even when filtering or deleting changes its position. */}
           {visible.map(video => (
             <VideoRow key={video.id} video={video} onChange={save.mutate} />
           ))}
@@ -91,12 +106,15 @@ export default function Queue() {
   )
 }
 
+// Props are inputs from the parent. Each row gets a video and a callback
+// that accepts a Change, so Queue can handle all writes in one place.
 interface Props {
   video: Video
   onChange: (change: Change) => void
 }
 
-// The row reports intent. Its parent owns the mutation and the pending state.
+// Link opens the details route without reloading the page. The buttons pass
+// functions to onClick so the change runs only when the user clicks.
 function VideoRow({ video, onChange }: Props) {
   const { id, title, published } = video
   return (

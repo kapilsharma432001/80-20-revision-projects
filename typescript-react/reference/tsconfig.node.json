@@ -1,19 +1,24 @@
 {
+  // Vite runs its configuration in Node. Check it separately from the React
+  // components so browser globals like document aren't assumed to exist here.
   "compilerOptions": {
+    // Keep the server's build information separate from the browser project's.
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
     "target": "es2023",
     "lib": ["ES2023"],
+    // Node types describe server APIs such as the request stream used by json(req).
     "types": ["node"],
     "skipLibCheck": true,
 
-    /* Bundler mode */
+    // Follow Node's rules for resolving imports in vite.config.ts.
     "module": "nodenext",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
+    // TypeScript checks this file. Vite loads the configuration itself.
     "noEmit": true,
 
-    /* Linting */
+    // Apply the same checks for unused code and switch mistakes as in the app.
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,

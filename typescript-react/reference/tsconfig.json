@@ -1,4 +1,6 @@
 {
+  // Run tsc -b to check both projects. This file lists them without checking
+  // any source files itself. The browser app and Node server use different APIs.
   "files": [],
   "references": [
     { "path": "./tsconfig.app.json" },

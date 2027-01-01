@@ -9,16 +9,20 @@ import { createContext, useContext } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { changeVideo, getVideos, type Video } from "./api"
 
-// Both routes read the same user. In a multi-user system use a stable account ID.
+// Context lets App share the signed-in name with nested components without
+// passing it through every component as a prop. The fallback value is null.
 export const UserContext = createContext<string | null>(null)
 
+// A query key identifies a cache entry. Including the user gives each account
+// its own list. This demo has one name. A multi-user app should use a stable ID.
 function useVideoKey() {
   const user = useContext(UserContext)
   if (!user) throw new Error("Sign in before reading videos")
   return ["videos", user]
 }
 
-// A shared key lets the list and details reuse a single cached collection.
+// This custom hook packages the same read for Queue and Details. useQuery
+// returns cached data and loading/error state, and runs queryFn when it needs data.
 export function useVideos() {
   const queryKey = useVideoKey()
   return useQuery({
@@ -27,21 +31,29 @@ export function useVideos() {
   })
 }
 
+// useQueryClient gets the client provided in main.tsx. Use the same key as
+// useVideos so a successful edit updates the list that both screens read.
 export function useSaveVideo() {
   const client = useQueryClient()
   const queryKey = useVideoKey()
 
+  // Calling save.mutate(change) in Queue passes that change to changeVideo.
   return useMutation({
     mutationFn: changeVideo,
+    // The first argument (_) is the unused result. The second is the original change.
     onSuccess: async (_, change) => {
-      // POST generates a new ID. After adding or deleting, ask for the authoritative list.
+      // Adding or deleting changes which videos exist. Invalidation marks the
+      // list stale and refetches it if in use, including any new server-assigned ID.
       if (change.type !== "status") {
         await client.invalidateQueries({ queryKey })
         return
       }
 
-      // PATCH accepted the exact boolean. Stop an older GET from replacing the edit.
+      // We already know the saved status. Cancel any older read so its response
+      // can't overwrite the edit, then update the cache without another request.
       await client.cancelQueries({ queryKey })
+      // map builds a new list. The spread copies the matching video so we can
+      // replace its published field without changing the original object.
       client.setQueryData<Video[]>(queryKey, old =>
         old?.map(v => v.id === change.id ? { ...v, published: change.published } : v)
       )
