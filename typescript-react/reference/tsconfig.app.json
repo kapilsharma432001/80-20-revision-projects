@@ -1,26 +1,36 @@
 {
+  // Check the React code in src using the APIs available in a browser.
   "compilerOptions": {
+    // Save information from the last check to speed up later builds.
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    // ES2023 covers JavaScript features. DOM adds browser types like HTMLInputElement.
     "target": "es2023",
     "lib": ["ES2023", "DOM"],
     "module": "esnext",
+    // Vite supplies types for features such as import.meta.env and asset imports.
     "types": ["vite/client"],
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
+    // Strict checks catch mistakes such as using the session name before checking for null.
     "strict": true,
 
-    /* Bundler mode */
+    // Resolve imports the way a bundler like Vite does.
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
+    // Mark type-only imports with "type" so they disappear from the JavaScript.
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
+    // TypeScript checks the code and Vite produces the JavaScript.
     "noEmit": true,
+    // Use React's automatic JSX runtime so JSX works without importing React by name.
     "jsx": "react-jsx",
 
-    /* Linting */
+    // Flag unused variables and parameters before they become distractions.
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    // Allow TypeScript syntax that tools can remove without generating extra logic.
     "erasableSyntaxOnly": true,
+    // Catch switch cases that accidentally continue into the next case.
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"]
