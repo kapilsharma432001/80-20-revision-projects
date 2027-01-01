@@ -1,4 +1,10 @@
-// Reusable HTTP layer. Read this once, then leave it in the starter.
+// Write api.ts in this order
+// 1. Define Video and the three operations in Change.
+// 2. Create SessionExpired, then write request to handle HTTP errors, including 401.
+// 3. Write session to check, start or end a session.
+// 4. Write getVideos to fetch the list and pass along the cancellation signal.
+// 5. Write changeVideo to choose the URL, method and body for each operation.
+
 // All paths use the Vite origin, so the browser sends the session cookie.
 export interface Video {
   readonly id: number

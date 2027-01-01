@@ -1,3 +1,9 @@
+// Write main.tsx in this order
+// 1. Import React's StrictMode, createRoot, BrowserRouter, the React Query tools, SessionExpired and App.
+// 2. Write handleError to clear the session and cached videos when the session expires.
+// 3. Create one QueryClient and connect handleError to both the query and mutation caches.
+// 4. Call createRoot on #root and render App inside StrictMode, BrowserRouter and QueryClientProvider.
+
 // One-time setup. A single client keeps its cache across renders and route changes.
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"

@@ -1,3 +1,10 @@
+// Write useVideos.ts in this order
+// 1. Import the React and React Query hooks, API functions and Video type.
+// 2. Create UserContext, then write useVideoKey to build a cache key for the current user.
+// 3. Write useVideos to fetch the list with useQuery and that key.
+// 4. Write useSaveVideo with useMutation and changeVideo.
+// 5. In onSuccess, refetch after adding or deleting and update the cache directly for status changes.
+
 import { createContext, useContext } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { changeVideo, getVideos, type Video } from "./api"

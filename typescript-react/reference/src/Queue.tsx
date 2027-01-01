@@ -1,3 +1,11 @@
+// Write Queue.tsx in this order
+// 1. Import the hooks, Link and API types. Define initial, Action and the filters reducer.
+// 2. Start Queue with the title state, filter reducer, input ref and video hooks.
+// 3. Write submit to validate the title, save the draft and reset the input on success.
+// 4. Handle loading and errors, then calculate the draft count and visible videos.
+// 5. Render the form, filters, counts and list of VideoRow components.
+// 6. Define Props and write VideoRow with a details link, status toggle and delete button.
+
 import { useReducer, useRef, useState, type SubmitEvent } from "react"
 import { Link } from "react-router"
 import type { Change, Video } from "./api"

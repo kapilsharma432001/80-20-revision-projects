@@ -1,3 +1,10 @@
+// Write App.tsx in this order
+// 1. Import the hooks, routing components, session API, user context and Queue.
+// 2. Start App with useQueryClient and useNavigate, then restore the session with useQuery.
+// 3. Use useMutation for sign-in and sign-out. Handle loading and errors before showing the account.
+// 4. Set up the login route and provide the user to the protected queue and details routes.
+// 5. Write Details to find the video by URL ID and useEffect to set and restore the tab title.
+
 import { useEffect } from "react"
 import { Link, Navigate, Outlet, Route, Routes, useNavigate, useParams } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
