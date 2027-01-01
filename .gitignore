@@ -1,0 +1,24 @@
+# Dependencies, builds and caches
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+*.log
+
+# Local environment settings
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Keep the practice workspace empty on GitHub
+/typescript-react/practice/*
+!/typescript-react/practice/.gitkeep
+
+# Editor and operating system files
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
