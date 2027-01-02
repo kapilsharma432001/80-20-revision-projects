@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastAPI · Authentication lab</title>
+<style>
+* { box-sizing:border-box }
+body { margin:auto; max-width:990px; padding:34px 22px; background:#f1f5f5; color:#153439; font:15px/1.45 system-ui }
+h1 { margin:5px 0 6px; font-size:clamp(26px,4vw,36px); letter-spacing:-1px }
+h2 { font-size:17px; margin:0 0 12px; display:flex; gap:10px; align-items:center }
+h2 span { font:600 13px monospace; color:#087263; background:#e1f4ef; padding:4px 7px; border-radius:6px }
+p { margin:6px 0 0; color:#456065 }
+small { font:600 12px monospace; color:#087263; letter-spacing:1px }
+.layout { margin-top:22px; display:grid; grid-template-columns:1.22fr 1fr; gap:16px; align-items:start }
+section { background:white; border:1px solid #d3dede; padding:18px; border-radius:14px; margin-bottom:12px }
+.row { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:8px 0 }
+button,select,a { font:500 14px system-ui; padding:10px 12px; border-radius:8px; cursor:pointer; border:1px solid #bbcccc; color:inherit; background:white; text-decoration:none }
+button:hover,a:hover { background:#e7f5f2 }
+.primary { background:#006556; color:white; border-color:#006556 }
+.primary:hover { background:#034b42 }
+.danger { color:#9d3428; border-color:#edbfb8 }
+.danger:hover { background:#fff1ee }
+button:disabled { opacity:.48; cursor:default }
+aside { position:sticky; top:18px; min-width:0 }
+#output { padding:20px; background:#102f33; color:#effffa; border-radius:14px; margin-bottom:14px }
+#output small { color:#98e2c9 }
+#mode { font-size:14px; color:#ccdddf }
+pre { margin:14px 0 0; font:14px/1.6 monospace; white-space:pre-wrap; overflow-wrap:anywhere }
+ol { padding-left:22px; margin:0; font:13px/1.85 monospace }
+#history { padding:0; list-style:none; margin:0 }
+#history li { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #eef2f2 }
+.ok { color:#087263 } .err { color:#9d3428 }
+#tip { font-size:14px; padding:0 6px }
+@media(max-width:790px){body {padding:20px 12px} .layout{display:block} aside{position:static} section{padding:14px} }
+</style>
+</head>
+<body>
+<main>
+<small>FASTAPI &nbsp;/&nbsp; ISSUE TRACKER</small>
+<h1>Authentication lab</h1>
+<p>Sign in with a JWT, revoke it, then request your profile. Predict the status before each click.</p>
+<div class="layout">
+<div>
+<section>
+<h2><span>01</span> Choose a login</h2>
+<div class="row">
+<select id="person" aria-label="Demo account">
+<option value="102">Rahul · employee</option>
+<option value="101">Kapil · employee</option>
+<option value="103">Admin</option>
+</select>
+<button onclick="login('session')">Session</button>
+<button class="primary" onclick="login('token')">JWT</button>
+<a href="/login/google">Google</a>
+</div>
+<p>Signing in replaces this browser’s login. Google requires the optional setup in the README.</p>
+</section>
+<section>
+<h2><span>02</span> Test access</h2>
+<div class="row">
+<button onclick="send('/me')">My profile</button>
+<button onclick="send('/admin')">Admin page</button>
+</div>
+<div class="row">
+<button onclick="send('/issues/500','DELETE')">Delete 500 · Kapil’s issue</button>
+<button onclick="send('/issues/501','DELETE')">Delete 501 · Rahul’s issue</button>
+</div>
+<p>Restart the server to restore deleted issues.</p>
+</section>
+<section>
+<h2><span>03</span> Test revocation</h2>
+<div class="row">
+<button id="revoke" onclick="send('/revoke','POST')" disabled>Revoke this JWT</button>
+<button onclick="send('/refresh','POST')">Refresh JWT</button>
+</div>
+<p>After revocation, My profile sends the same JWT again. Refresh JWT can still issue a new one.</p>
+<div class="row">
+<button onclick="send('/logout','POST')">Log out here</button>
+<button class="danger" onclick="send('/logout-all','POST')">Log out all devices</button>
+</div>
+<p>To test two devices, sign in as the same person in a normal window and a private window.</p>
+</section>
+</div>
+<aside>
+<div id="output" aria-live="polite">
+<small>LAST RESPONSE</small>
+<div id="mode"></div>
+<pre id="result">Ready</pre>
+</div>
+<section>
+<h2>Recent requests</h2>
+<ol id="history"></ol>
+</section>
+<p id="tip">A first 401 is expected before login. A page reload clears the JWT from memory. Use Refresh JWT to resume a token login.</p>
+</aside>
+</div>
+</main>
+<script>
+// Keep bearer tokens in memory only. HttpOnly cookies travel with same-origin requests.
+let accessToken = "";
+const byId = id => document.getElementById(id);
+
+function login(kind) {
+  const id = byId("person").value;
+  send("/login/" + kind, "POST", {user_id:id, password:"demo-" + id});
+}
+
+function remember(method, path, status) {
+  const row = document.createElement("li");
+  row.textContent = method + " " + path;
+  const badge = document.createElement("b");
+  badge.textContent = status;
+  badge.className = status < 400 ? "ok" : "err";
+  row.append(badge);
+  const history = byId("history");
+  history.prepend(row);
+  if (history.children.length > 7) history.lastChild.remove();
+}
+
+async function send(path, method="GET", body) {
+  // Refresh and local logout work through the cookie even after the JWT expires.
+  const headers = {};
+  if (body) headers["Content-Type"] = "application/json";
+  if (accessToken && !body && path !== "/refresh" && path !== "/logout") {
+    headers.Authorization = "Bearer " + accessToken;
+  }
+  const buttons = document.querySelectorAll("button");
+  buttons.forEach(button => button.disabled = true);
+  try {
+    const res = await fetch(path, {method, headers, body:JSON.stringify(body)});
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : {};
+    // Deliberately retain the denied JWT after /revoke to demonstrate a real 401.
+    if (res.ok && (body || path === "/logout" || path === "/logout-all")) accessToken = "";
+    if (data.access_token) {
+      accessToken = data.access_token;
+      data.access_token = "[held in memory]";
+    }
+    byId("mode").textContent = headers.Authorization ? "Sent a bearer JWT" : "No bearer header";
+    byId("result").textContent = method + " " + path + "  →  " + res.status + "\n" + JSON.stringify(data, null, 2);
+    remember(method, path, res.status);
+    if (path === "/logout-all" && res.status === 401) {
+      byId("tip").textContent = "Log out all devices requires a valid identity. Refresh your JWT or sign in again first.";
+    }
+  } catch (error) {
+    byId("result").textContent = error.message;
+  } finally {
+    buttons.forEach(button => button.disabled = false);
+    byId("revoke").disabled = !accessToken;
+  }
+}
+send("/me");
+</script>
+</body>
+</html>
